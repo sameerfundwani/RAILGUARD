@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Railway Crack Detection — Control Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:      #080c10;
+    --surface: #0d1117;
+    --card:    #111720;
+    --border:  #1e2d3d;
+    --accent:  #00d4ff;
+    --accent2: #00ff9d;
+    --warn:    #ff6b35;
+    --danger:  #ff3b3b;
+    --stream:  #c084fc;
+    --text:    #c9d8e8;
+    --muted:   #4a6070;
+    --mono:    'Share Tech Mono', monospace;
+    --sans:    'Rajdhani', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px,
+      rgba(0,212,255,0.012) 2px, rgba(0,212,255,0.012) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  .bracket { position: fixed; width: 32px; height: 32px; border-color: var(--accent); border-style: solid; opacity: 0.3; pointer-events: none; z-index: 100; }
+  .bracket.tl { top:12px; left:12px; border-width: 2px 0 0 2px; }
+  .bracket.tr { top:12px; right:12px; border-width: 2px 2px 0 0; }
+  .bracket.bl { bottom:12px; left:12px; border-width: 0 0 2px 2px; }
+  .bracket.br { bottom:12px; right:12px; border-width: 0 2px 2px 0; }
+
+  header {
+    padding: 24px 32px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 18px;
+  }
+  .logo-icon {
+    width: 42px; height: 42px;
+    border: 1.5px solid var(--accent);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; flex-shrink: 0;
+  }
+  .logo-icon::before {
+    content: ''; position: absolute; inset: 3px;
+    border: 1px solid rgba(0,212,255,0.3); border-radius: 3px;
+  }
+  .logo-rail { width: 22px; height: 3px; background: var(--accent); border-radius: 2px; position: relative; box-shadow: 0 0 8px var(--accent); }
+  .logo-rail::before, .logo-rail::after { content: ''; position: absolute; width: 2px; height: 8px; background: var(--accent); top: -3px; border-radius: 1px; }
+  .logo-rail::before { left: 4px; } .logo-rail::after { right: 4px; }
+
+  .header-text h1 { font-family: var(--sans); font-size: 19px; font-weight: 700; letter-spacing: 2px; color: #fff; text-transform: uppercase; }
+  .header-text p  { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 1px; margin-top: 3px; }
+  .header-right   { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+  .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .pulse-dot.online { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+  .conn-label { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+  .conn-label.online { color: var(--accent2); }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: calc(100vh - 83px);
+  }
+
+  .sidebar {
+    border-right: 1px solid var(--border);
+    padding: 20px 18px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    position: relative; overflow: hidden;
+  }
+  .card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.3;
+  }
+  .card-title {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 2px;
+    color: var(--muted); text-transform: uppercase; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-title::before { content: ''; width: 12px; height: 1px; background: var(--accent); opacity: 0.6; display: block; }
+
+  .ip-input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 5px; padding: 9px 12px; color: var(--accent);
+    font-family: var(--mono); font-size: 14px; letter-spacing: 1px;
+    outline: none; transition: border-color 0.2s; margin-bottom: 10px;
+  }
+  .ip-input:focus { border-color: var(--accent); }
+
+  .btn-connect {
+    width: 100%; background: transparent; border: 1.5px solid var(--accent);
+    color: var(--accent); font-family: var(--sans); font-size: 13px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase; padding: 9px;
+    border-radius: 5px; cursor: pointer; transition: all 0.2s;
+  }
+  .btn-connect:hover { background: rgba(0,212,255,0.08); box-shadow: 0 0 16px rgba(0,212,255,0.15); }
+
+  .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-badge { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px 10px; text-align: center; }
+  .stat-badge .s-label { font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+  .stat-badge .s-value { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--muted); }
+  .stat-badge.active  .s-value { color: var(--accent2); }
+  .stat-badge.warning .s-value { color: var(--warn); }
+  .stat-badge.danger  .s-value { color: var(--danger); }
+  .stat-badge.streaming-on .s-value { color: var(--stream); }
+
+  /* Auto drive */
+  .drive-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn-start { background: rgba(0,255,157,0.06); border: 1.5px solid var(--accent2); color: var(--accent2); font-family: var(--sans); font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; padding: 11px 8px; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+  .btn-start:hover { background: rgba(0,255,157,0.12); box-shadow: 0 0 14px rgba(0,255,157,0.2); }
+  .btn-stop  { background: rgba(255,59,59,0.06);   border: 1.5px solid var(--danger);  color: var(--danger);  font-family: var(--sans); font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; padding: 11px 8px; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+  .btn-stop:hover  { background: rgba(255,59,59,0.12);  box-shadow: 0 0 14px rgba(255,59,59,0.2);  }
+
+  /* Forward / Backward only */
+  .fwdbwd { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mv-btn {
+    background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); font-size: 20px; padding: 14px;
+    border-radius: 6px; cursor: pointer; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+    user-select: none; flex-direction: column; gap: 4px;
+  }
+  .mv-btn span { font-family: var(--mono); font-size: 9px; letter-spacing: 1px; color: var(--muted); }
+  .mv-btn:hover  { border-color: var(--accent); color: var(--accent); background: rgba(0,212,255,0.06); }
+  .mv-btn:active { transform: scale(0.94); background: rgba(0,212,255,0.12); }
+
+  /* Main */
+  .main { padding: 22px 26px; display: flex; flex-direction: column; gap: 18px; }
+
+  /* Crack alert */
+  .crack-alert {
+    display: none; background: rgba(255,107,53,0.07);
+    border: 1px solid var(--warn); border-radius: 8px;
+    padding: 14px 18px; font-family: var(--mono); font-size: 12px;
+    color: var(--warn); letter-spacing: 0.5px;
+    animation: alertPulse 1.5s ease-in-out infinite;
+    position: relative; overflow: hidden;
+  }
+  .crack-alert::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,107,53,0.05), transparent);
+    animation: sweep 2s linear infinite;
+  }
+  @keyframes alertPulse { 0%,100% { border-color: var(--warn); } 50% { border-color: #ff8c5a; box-shadow: 0 0 20px rgba(255,107,53,0.2); } }
+  @keyframes sweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+  .crack-alert.visible { display: block; }
+  .alert-header { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
+  .alert-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 8px var(--warn); animation: pulse 0.8s ease-in-out infinite; }
+  .alert-title { font-weight: 700; font-size: 13px; letter-spacing: 1.5px; }
+  .alert-body  { color: #b06040; font-size: 11px; }
+
+  /* Camera panel */
+  .cam-panel { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; flex: 1; }
+
+  .cam-header {
+    padding: 13px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .cam-title { font-family: var(--mono); font-size: 10px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; flex: 1; display: flex; align-items: center; gap: 8px; }
+  .cam-title::before { content: ''; width: 12px; height: 1px; background: var(--accent); opacity: 0.6; }
+
+  .cam-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .btn-stream {
+    background: rgba(192,132,252,0.08); border: 1.5px solid var(--stream);
+    color: var(--stream); font-family: var(--sans); font-size: 12px; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase; padding: 7px 16px;
+    border-radius: 5px; cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .btn-stream:hover { background: rgba(192,132,252,0.15); box-shadow: 0 0 16px rgba(192,132,252,0.2); }
+  .btn-stream.active { background: rgba(192,132,252,0.18); box-shadow: 0 0 18px rgba(192,132,252,0.25); }
+  .stream-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--stream); }
+  .btn-stream.active .stream-dot { animation: pulse 0.8s ease-in-out infinite; box-shadow: 0 0 6px var(--stream); }
+
+  .btn-capture {
+    background: rgba(0,212,255,0.08); border: 1.5px solid var(--accent);
+    color: var(--accent); font-family: var(--sans); font-size: 12px; font-weight: 700;
+    letter-spacing: 1.5px; text-transform: uppercase; padding: 7px 16px;
+    border-radius: 5px; cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .btn-capture:hover { background: rgba(0,212,255,0.15); box-shadow: 0 0 16px rgba(0,212,255,0.2); }
+
+  /* Camera view area */
+  .cam-view {
+    min-height: 300px; background: #050709;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+  }
+  .cam-view img#streamImg  { width: 100%; display: block; }
+  .cam-placeholder { text-align: center; color: var(--muted); }
+  .cam-placeholder .ph-icon { font-size: 34px; opacity: 0.25; display: block; margin-bottom: 10px; }
+  .cam-placeholder p { font-family: var(--mono); font-size: 11px; letter-spacing: 1px; }
+
+  /* Captured photos gallery */
+  .gallery-panel { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .gallery-header { padding: 13px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .gallery-title  { font-family: var(--mono); font-size: 10px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+  .gallery-title::before { content: ''; width: 12px; height: 1px; background: var(--accent2); opacity: 0.6; }
+  .gallery-count  { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  .gallery-grid {
+    padding: 14px; display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px; min-height: 80px;
+  }
+  .gallery-empty { grid-column: 1/-1; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--muted); padding: 20px; letter-spacing: 1px; }
+
+  .photo-thumb {
+    background: #050709; border: 1px solid var(--border);
+    border-radius: 6px; overflow: hidden; position: relative;
+    cursor: pointer; transition: border-color 0.2s;
+  }
+  .photo-thumb:hover { border-color: var(--accent2); }
+  .photo-thumb img { width: 100%; display: block; aspect-ratio: 4/3; object-fit: cover; }
+  .photo-thumb .thumb-label {
+    padding: 6px 8px; background: rgba(0,0,0,0.6);
+    font-family: var(--mono); font-size: 9px; color: var(--muted);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .thumb-dl { color: var(--accent2); text-decoration: none; font-size: 10px; }
+  .thumb-dl:hover { text-decoration: underline; }
+
+  /* Log */
+  .log-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .log-header { padding: 10px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 6px; }
+  .log-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .log-dot.r { background: #ff5f57; } .log-dot.y { background: #febc2e; } .log-dot.g { background: #28c840; }
+  .log-body { padding: 10px 14px; font-family: var(--mono); font-size: 11px; color: #3a6070; height: 100px; overflow-y: auto; line-height: 1.7; }
+  .log-line       { color: var(--muted); }
+  .log-line.info  { color: var(--accent); }
+  .log-line.ok    { color: var(--accent2); }
+  .log-line.warn  { color: var(--warn); }
+  .log-line.err   { color: var(--danger); }
+  .log-line.strm  { color: var(--stream); }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  @keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+  .loading { background: linear-gradient(90deg, #0d1117 25%, #111a24 50%, #0d1117 75%); background-size: 800px 100%; animation: shimmer 1.5s infinite; min-height: 300px; width: 100%; }
+
+  @media (max-width: 700px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+
+<div class="bracket tl"></div><div class="bracket tr"></div>
+<div class="bracket bl"></div><div class="bracket br"></div>
+
+<header>
+  <div class="logo-icon"><div class="logo-rail"></div></div>
+  <div class="header-text">
+    <h1>Railway Crack Detection</h1>
+    <p>ESP32-CAM INSPECTION SYSTEM &nbsp;|&nbsp; AP MODE &nbsp;|&nbsp; 192.168.4.1</p>
+  </div>
+  <div class="header-right">
+    <div class="pulse-dot" id="connDot"></div>
+    <span class="conn-label" id="connLabel">OFFLINE</span>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <!-- Connect -->
+    <div class="card">
+      <div class="card-title">Connection</div>
+      <input class="ip-input" type="text" id="ipInput" value="192.168.4.1" placeholder="ESP32-CAM IP"/>
+      <button class="btn-connect" onclick="connect()">Initialize Link</button>
+    </div>
+
+    <!-- Status -->
+    <div class="card">
+      <div class="card-title">System Status</div>
+      <div class="status-grid">
+        <div class="stat-badge" id="sb-wifi">
+          <div class="s-label">Network</div>
+          <div class="s-value">——</div>
+        </div>
+        <div class="stat-badge" id="sb-auto">
+          <div class="s-label">Auto Drive</div>
+          <div class="s-value">OFF</div>
+        </div>
+        <div class="stat-badge" id="sb-stream">
+          <div class="s-label">Stream</div>
+          <div class="s-value">OFF</div>
+        </div>
+        <div class="stat-badge" id="sb-crack">
+          <div class="s-label">Crack</div>
+          <div class="s-value">NONE</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Auto drive -->
+    <div class="card">
+      <div class="card-title">Auto Drive</div>
+      <div class="drive-row">
+        <button class="btn-start" onclick="cmd('start')">▶ Start</button>
+        <button class="btn-stop"  onclick="cmd('stop')">■ Stop</button>
+      </div>
+    </div>
+
+    <!-- Manual: Forward / Backward only -->
+    <div class="card">
+      <div class="card-title">Manual Drive</div>
+      <div class="fwdbwd">
+        <div class="mv-btn"
+          onmousedown="cmd('backward')"  onmouseup="cmd('brake')"
+          ontouchstart="cmd('backward')" ontouchend="cmd('brake')">
+          ▲<span>BACKWARD</span>
+        </div>
+        <div class="mv-btn"
+          onmousedown="cmd('forward')"  onmouseup="cmd('brake')"
+          ontouchstart="cmd('forward')" ontouchend="cmd('brake')">
+          ▼<span>FORWARD</span>
+        </div>
+      </div>
+      <p style="font-family:var(--mono);font-size:9px;color:var(--muted);text-align:center;margin-top:8px;letter-spacing:1px;">HOLD TO MOVE · RELEASE TO STOP</p>
+    </div>
+
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- Crack alert -->
+    <div class="crack-alert" id="crackAlert">
+      <div class="alert-header">
+        <div class="alert-dot"></div>
+        <span class="alert-title">⚠ GAP / CRACK DETECTED</span>
+      </div>
+      <div class="alert-body">Car stopped automatically. Reposition manually if needed, then capture photo.</div>
+    </div>
+
+    <!-- Camera panel -->
+    <div class="cam-panel">
+      <div class="cam-header">
+        <div class="cam-title">Camera</div>
+        <div class="cam-buttons">
+          <button class="btn-stream" id="streamBtn" onclick="toggleStream()">
+            <span class="stream-dot"></span> Live Stream
+          </button>
+          <button class="btn-capture" onclick="capturePhoto()">
+            📷 Capture &amp; Save
+          </button>
+        </div>
+      </div>
+      <div class="cam-view" id="camView">
+        <div class="cam-placeholder">
+          <span class="ph-icon">⬡</span>
+          <p>NO FEED ACTIVE</p>
+          <p style="margin-top:5px;font-size:10px;color:#2a3a48;">Start live stream or capture a photo</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Captured photos gallery -->
+    <div class="gallery-panel">
+      <div class="gallery-header">
+        <div class="gallery-title">Captured Photos</div>
+        <span class="gallery-count" id="galleryCount">0 photos</span>
+      </div>
+      <div class="gallery-grid" id="galleryGrid">
+        <div class="gallery-empty" id="galleryEmpty">No photos yet — photos auto-save when captured</div>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="log-wrap">
+      <div class="log-header">
+        <div class="log-dot r"></div><div class="log-dot y"></div><div class="log-dot g"></div>
+        <span style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-left:8px;letter-spacing:1px;">SYSTEM LOG</span>
+      </div>
+      <div class="log-body" id="logBody">
+        <div class="log-line">[ BOOT ] Railway inspection system ready.</div>
+        <div class="log-line">[ INFO ] Enter ESP32-CAM IP and click Initialize Link.</div>
+        <div class="log-line">[ INFO ] Photos auto-download to your browser's Downloads folder.</div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  let ESP_IP     = 'http://192.168.4.1';
+  let pollInterval = null;
+  let connected  = false;
+  let isStreaming = false;
+  let photoCount = 0;
+  let lastCrack  = false;
+
+  // ── Logger ──────────────────────────────────────────────────────
+  function log(msg, type = '') {
+    const el = document.getElementById('logBody');
+    const ts = new Date().toLocaleTimeString('en-GB', { hour12: false });
+    const div = document.createElement('div');
+    div.className = 'log-line ' + type;
+    div.textContent = '[ ' + ts + ' ] ' + msg;
+    el.appendChild(div);
+    el.scrollTop = el.scrollHeight;
+  }
+
+  // ── Connection ───────────────────────────────────────────────────
+  function setConnected(ok) {
+    connected = ok;
+    document.getElementById('connDot').className   = 'pulse-dot' + (ok ? ' online' : '');
+    document.getElementById('connLabel').className = 'conn-label' + (ok ? ' online' : '');
+    document.getElementById('connLabel').textContent = ok ? 'ONLINE' : 'OFFLINE';
+    const sb = document.getElementById('sb-wifi');
+    sb.querySelector('.s-value').textContent = ok ? 'LINKED' : '——';
+    sb.className = 'stat-badge' + (ok ? ' active' : '');
+  }
+
+  function connect() {
+    const ip = document.getElementById('ipInput').value.trim();
+    ESP_IP = ip.startsWith('http') ? ip : 'http://' + ip;
+    log('Connecting to ' + ESP_IP + '...', 'info');
+    fetch(ESP_IP + '/status')
+      .then(r => r.json())
+      .then(d => {
+        setConnected(true);
+        log('Link established. System online.', 'ok');
+        updateStatus(d);
+        startPoll();
+      })
+      .catch(e => {
+        setConnected(false);
+        log('Connection failed: ' + e.message, 'err');
+      });
+  }
+
+  // ── Send command ─────────────────────────────────────────────────
+  function cmd(command) {
+    if (!connected) { log('Not connected.', 'err'); return; }
+    fetch(ESP_IP + '/cmd', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: command
+    })
+    .then(() => { if (command !== 'brake') log('CMD → ' + command.toUpperCase(), 'info'); })
+    .catch(e => log('CMD failed: ' + e.message, 'err'));
+  }
+
+  // ── Live stream toggle ────────────────────────────────────────────
+  function toggleStream() {
+    if (!connected) { log('Not connected.', 'err'); return; }
+
+    if (!isStreaming) {
+      startStream();
+    } else {
+      stopStream();
+    }
+  }
+
+  function startStream() {
+    isStreaming = true;
+    const btn = document.getElementById('streamBtn');
+    btn.classList.add('active');
+    btn.innerHTML = '<span class="stream-dot"></span> Stop Stream';
+
+    const view = document.getElementById('camView');
+    // Use <img> with MJPEG src — browser handles continuous multipart stream
+    view.innerHTML = '<img id="streamImg" src="' + ESP_IP + '/stream?t=' + Date.now() + '" alt="Live stream"/>';
+
+    document.getElementById('sb-stream').querySelector('.s-value').textContent = 'LIVE';
+    document.getElementById('sb-stream').className = 'stat-badge streaming-on';
+
+    document.getElementById('streamImg').onerror = function() {
+      log('Stream disconnected.', 'warn');
+      stopStream();
+    };
+
+    log('Live stream started.', 'strm');
+  }
+
+  function stopStream() {
+    isStreaming = false;
+    cmd('streamoff');
+
+    const btn = document.getElementById('streamBtn');
+    btn.classList.remove('active');
+    btn.innerHTML = '<span class="stream-dot"></span> Live Stream';
+
+    const view = document.getElementById('camView');
+    // Remove the img to stop the browser from pulling frames
+    const img = document.getElementById('streamImg');
+    if (img) { img.src = ''; view.removeChild(img); }
+
+    view.innerHTML = `<div class="cam-placeholder">
+      <span class="ph-icon">⬡</span>
+      <p>STREAM STOPPED</p>
+      <p style="margin-top:5px;font-size:10px;color:#2a3a48;">Press Live Stream to resume</p>
+    </div>`;
+
+    document.getElementById('sb-stream').querySelector('.s-value').textContent = 'OFF';
+    document.getElementById('sb-stream').className = 'stat-badge';
+    log('Live stream stopped.', 'strm');
+  }
+
+  // ── Capture photo & auto-save ────────────────────────────────────
+  function capturePhoto() {
+    if (!connected) { log('Not connected.', 'err'); return; }
+    log('Capturing photo...', 'info');
+
+    // Show shimmer in view while fetching (only if stream is off)
+    if (!isStreaming) {
+      document.getElementById('camView').innerHTML = '<div class="loading"></div>';
+    }
+
+    const ts = new Date();
+    const filename = 'crack_' + ts.getFullYear()
+      + String(ts.getMonth()+1).padStart(2,'0')
+      + String(ts.getDate()).padStart(2,'0') + '_'
+      + String(ts.getHours()).padStart(2,'0')
+      + String(ts.getMinutes()).padStart(2,'0')
+      + String(ts.getSeconds()).padStart(2,'0') + '.jpg';
+
+    fetch(ESP_IP + '/capture?t=' + Date.now())
+      .then(r => r.blob())
+      .then(blob => {
+        photoCount++;
+
+        // ── Auto-download to laptop (browser Downloads folder) ──
+        const objUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href     = objUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        // ── Show in camera view (if stream is off) ──
+        if (!isStreaming) {
+          document.getElementById('camView').innerHTML =
+            '<img id="streamImg" src="' + objUrl + '" alt="Captured photo" style="width:100%;display:block;"/>';
+        }
+
+        // ── Add to gallery ──
+        addToGallery(objUrl, filename, ts);
+
+        log('Photo #' + photoCount + ' captured & saved as ' + filename, 'ok');
+      })
+      .catch(e => {
+        if (!isStreaming) {
+          document.getElementById('camView').innerHTML = `<div class="cam-placeholder">
+            <p style="color:var(--danger);font-family:var(--mono);font-size:12px;">CAPTURE FAILED</p>
+            <p style="margin-top:6px;font-size:10px;color:#2a3a48;">${e.message}</p>
+          </div>`;
+        }
+        log('Capture failed: ' + e.message, 'err');
+      });
+  }
+
+  // ── Gallery ───────────────────────────────────────────────────────
+  function addToGallery(objUrl, filename, ts) {
+    const grid = document.getElementById('galleryGrid');
+    const empty = document.getElementById('galleryEmpty');
+    if (empty) empty.remove();
+
+    const timeStr = ts.toLocaleTimeString('en-IN', { hour12: true });
+
+    const thumb = document.createElement('div');
+    thumb.className = 'photo-thumb';
+    thumb.innerHTML = `
+      <img src="${objUrl}" alt="${filename}" onclick="window.open('${objUrl}')"/>
+      <div class="thumb-label">
+        <span>#${photoCount} · ${timeStr}</span>
+        <a class="thumb-dl" href="${objUrl}" download="${filename}">⬇</a>
+      </div>`;
+    grid.appendChild(thumb);
+
+    document.getElementById('galleryCount').textContent = photoCount + ' photo' + (photoCount > 1 ? 's' : '');
+  }
+
+  // ── Status polling ────────────────────────────────────────────────
+  function updateStatus(d) {
+    const sbAuto  = document.getElementById('sb-auto');
+    const sbCrack = document.getElementById('sb-crack');
+    const alert   = document.getElementById('crackAlert');
+
+    sbAuto.querySelector('.s-value').textContent = d.autoRunning ? 'RUNNING' : 'OFF';
+    sbAuto.className = 'stat-badge' + (d.autoRunning ? ' active' : '');
+
+    sbCrack.querySelector('.s-value').textContent = d.crackDetected ? 'DETECTED' : 'NONE';
+    sbCrack.className = 'stat-badge' + (d.crackDetected ? ' danger' : '');
+
+    alert.className = 'crack-alert' + (d.crackDetected ? ' visible' : '');
+
+    // Only log crack detection on the transition
+    if (d.crackDetected && !lastCrack) {
+      log('⚠ CRACK/GAP DETECTED — car stopped automatically!', 'warn');
+    }
+    lastCrack = d.crackDetected;
+  }
+
+  function startPoll() {
+    if (pollInterval) clearInterval(pollInterval);
+    pollInterval = setInterval(() => {
+      fetch(ESP_IP + '/status')
+        .then(r => r.json())
+        .then(d => updateStatus(d))
+        .catch(() => {});
+    }, 1200);
+  }
+
+  // ── Keyboard shortcuts ────────────────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if (!connected) return;
+    if (e.key === 'ArrowUp')   { e.preventDefault(); cmd('backward'); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); cmd('forward');  }
+    if (e.key === ' ')         { e.preventDefault(); cmd('brake');    }
+    if (e.key === 'c' || e.key === 'C') capturePhoto();
+    if (e.key === 's' || e.key === 'S') toggleStream();
+  });
+  document.addEventListener('keyup', e => {
+    if (!connected) return;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') cmd('brake');
+  });
+</script>
+</body>
+</html>
